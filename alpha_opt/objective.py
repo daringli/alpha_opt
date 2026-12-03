@@ -214,10 +214,10 @@ def get_objective(
         print("Time to run vmec:", time.time() - vmec_start_time)
 
         if failure:
-            f = fail_val
+            raw_dict = {}
         else:
             raw_objective_start_time = time.time()
-            f = raw_objective()
+            raw_dict = raw_objective()
             print("Time to call raw_objective:", time.time() - raw_objective_start_time)
 
         if False:
@@ -255,6 +255,6 @@ def get_objective(
             f_out.write(f"failed: {failure}\n")
             f_out.write(f"time: {time.time() - start_time}\n")
 
-        return f
+        return raw_dict
 
     return objective
