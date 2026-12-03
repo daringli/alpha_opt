@@ -69,7 +69,7 @@ class RawObjective:
 
     
     def post_processing_timeout(self):
-        self.post_processing_failure()
+        return self.post_processing_failure()
 
 class RawObjectiveDictionary(RawObjective):
     """
@@ -86,8 +86,11 @@ class RawObjectiveDictionary(RawObjective):
         super().__init__(bash_script=bash_script, timeout=timeout, directory=directory)
 
     def post_processing(self):
-        with open(self.dict_filename, 'r') as f:
-            d = json.load(f)
+        try:
+            with open(self.dict_filename, 'r') as f:
+                d = json.load(f)
+        except FileNotFoundError:
+            d = post_processing_failure()
         return d
 
     def post_processing_failure(self):
