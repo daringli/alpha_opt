@@ -210,7 +210,7 @@ def get_objective(
         indata_json = vmec.indata.model_dump_json(indent=2)
         with open("input.vmec_tmp", "w") as f:
             f.write(indata_json)
-            
+        vmec.wout.save('wout_tmp.nc')
         print("Time to run vmec:", time.time() - vmec_start_time)
 
         if failure:
