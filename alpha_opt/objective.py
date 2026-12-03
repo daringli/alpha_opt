@@ -1,9 +1,100 @@
 import time
+import os
+import subprocess
+import json
+
 import numpy as np
+
 from simsopt._core import ObjectiveFailure
 from simsopt.mhd.vmec_diagnostics import vmec_compute_geometry, vmec_splines
 
 
+class RawObjective:
+    """
+    Abstract base class for wrapper that takes a bash script to be run with subprocess in order to evaluate one or several objectives.
+    
+    Should implement the following methods:
+    - post_processing(self) -> result_dict
+    - post_processing_failure(self) -> result_dict
+    - post_processing_timeout(self) -> result_dict
+
+    where "result_dict" is a dictionary where the key-values are the name of computer objectives and their values.
+    [FOR NOW: assume values are scalars. Generalize if needed?]
+
+    `post_processing` is intended to be a method that reads the output files produced by the bash script and populate and return a dictionary with relevant outputs. 
+    `post_processing_failure` is run if the call returns a non-zero exit code, i.e. the process failed.
+    `post_processing_timeout` is similar, but run if the evaluation of the bash script times out. Probably, this should be treated as an objective failure but there may be relevant outputs from an aborted run.
+
+    Usage of compute resources: not certain what happens if an MPI4py using script calls subprocess.
+    Will it try to run with all the cores of the node?
+
+    """
+    
+    def __init__(self, bash_script, timeout=600, directory = '.'):
+        """
+        Arguments:
+        - bash_script : filename of script to run.
+        - timeout [seconds] : time limit after which to consider the objective evaluation to have failed
+        - directory : optional directory where the script and outputs are located
+
+        """
+        self.bash_script = bash_script
+        self.timeout = timeout
+        self.directory = directory
+
+
+    def __call__(self):
+        """
+        Run the supplied bash script through subprocess.
+        TODO: what happens if MPI process called?
+        """
+
+        # attempt at copying bound GPUs etc
+        env = os.environ.copy()
+        try:
+            subprocess.run(self.directory + '/' + self.bash_script, timeout=self.timeout, check=True, env=env)
+        except subprocess.TimeoutExpired:
+            ret = self.post_processing_timeout()
+        except subprocess.CalledProcessError:
+            ret = self.post_processing_failure()
+        else:
+            ret = self.post_processing()
+        return ret
+        
+    def post_processing(self):
+        raise NotImplementedError("post_processing not implemented")
+
+    def post_processing_failure(self):
+        raise NotImplementedError("post_processing_failure not implemented")
+
+    
+    def post_processing_timeout(self):
+        self.post_processing_failure()
+
+class RawObjectiveDictionary(RawObjective):
+    """
+    If the bash script writes a json file, we just read that json file and returns the resulting dictionary.
+    Return an empty dictionary on failure or timeout.
+    """
+    
+    def __init__(self, bash_script, dict_filename = None, timeout=600, directory = '.'):
+        if dict_filename is None:
+            self.dict_filename = bash_script.rsplit('.',1)[0] + '.json'
+        else:
+            self.dict_filename = dict_filename
+        print(self.dict_filename)
+        super().__init__(bash_script=bash_script, timeout=timeout, directory=directory)
+
+    def post_processing(self):
+        with open(self.dict_filename, 'r') as f:
+            d = json.load(f)
+        return d
+
+    def post_processing_failure(self):
+        d = {}
+        return d
+        
+    
 def compute_max_B(vmec):
     """Get the maximum |B| on the boundary of a vmec equilibrium."""
     theta_grid = np.linspace(0, 2 * np.pi, 64)
