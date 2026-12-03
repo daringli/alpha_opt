@@ -165,8 +165,8 @@ def get_objective(
         vmec.boundary = surface2
         vmec.set_indata()
         indata_json = vmec.indata.model_dump_json(indent=2)
-        with open("input.vmec_new", "w") as f:
-            f.write(indata_json)
+        with open("input.vmec_new", "w") as f_indata:
+            f_indata.write(indata_json)
         # vmec.write_input("input.vmec")
         failure = False
         vmec.wout = None  # Clear out old wout data, if any.
@@ -199,8 +199,8 @@ def get_objective(
                 vmec.need_to_run_code = True
                 vmec.run()
                 #indata_json = vmec.indata.model_dump_json(indent=2)
-                #with open("input.vmec_current" + str(i).zfill(2), "w") as f:
-                #    f.write(indata_json)
+                #with open("input.vmec_current" + str(i).zfill(2), "w") as f_indata:
+                #    f_indata.write(indata_json)
 
         except ObjectiveFailure:
             # Some large value:
@@ -208,8 +208,8 @@ def get_objective(
         
         vmec.set_indata()
         indata_json = vmec.indata.model_dump_json(indent=2)
-        with open("input.vmec_tmp", "w") as f:
-            f.write(indata_json)
+        with open("input.vmec_tmp", "w") as f_indata:
+            f_indata.write(indata_json)
         vmec.wout.save('wout_tmp.nc')
         print("Time to run vmec:", time.time() - vmec_start_time)
 
@@ -251,7 +251,8 @@ def get_objective(
 
         with open("results.txt", "a") as f_out:
             f_out.write(f"x = {[float(xj) for xj in x]}\n")
-            f_out.write(f"f = {f}\n")
+            for k in raw_dict:
+                f_out.write(f"{k} = {raw_dict[k]}\n")
             f_out.write(f"failed: {failure}\n")
             f_out.write(f"time: {time.time() - start_time}\n")
 
