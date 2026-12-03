@@ -222,6 +222,9 @@ def get_objective(
             raw_objective_start_time = time.time()
             raw_dict = raw_objective()
             print("Time to call raw_objective:", time.time() - raw_objective_start_time)
+            if raw_dict == {}:
+                print("Failure due to raw dict returning an empty dictionary")
+                failure = True
 
         if False:
             # Write force residual history to HDF5 file
